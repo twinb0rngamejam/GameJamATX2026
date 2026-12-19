@@ -110,7 +110,6 @@ namespace Barebones
         [Header("Scene References")]
         public Transform player;
         public PlayerController playerController;
-        public PlayerAnimator playerAnimator;
         public Transform cameraTransform;
         public Camera viewCamera;
         public Transform gatekeeper;
@@ -141,7 +140,6 @@ namespace Barebones
         private Vector3[] enemyStart;
         private int[] enemyDir;
         private bool[] enemyAlive;
-        private SpriteRenderer[] enemyRenderers;
         private Bounds[] spikeBounds;
         private Vector3 cameraVelocity;
 
@@ -180,7 +178,6 @@ namespace Barebones
         {
             if (playerController == null && player != null) playerController = player.GetComponent<PlayerController>();
             if (player == null && playerController != null) player = playerController.transform;
-            if (playerAnimator == null && player != null) playerAnimator = player.GetComponent<PlayerAnimator>();
             if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
             if (viewCamera == null && cameraTransform != null) viewCamera = cameraTransform.GetComponent<Camera>();
             if (playerController != null) playerController.Died += OnPlayerDied;
@@ -189,14 +186,12 @@ namespace Barebones
             enemyStart = new Vector3[count];
             enemyDir = new int[count];
             enemyAlive = new bool[count];
-            enemyRenderers = new SpriteRenderer[count];
             for (int i = 0; i < count; i++)
             {
                 if (enemies[i] == null || enemies[i].target == null) continue;
                 enemyStart[i] = enemies[i].target.position;
                 enemyDir[i] = 1;
                 enemyAlive[i] = true;
-                enemyRenderers[i] = enemies[i].target.GetComponent<SpriteRenderer>();
             }
 
             if (spikes != null)
@@ -296,16 +291,6 @@ namespace Barebones
                 if (p.x >= right) { p.x = right; enemyDir[i] = -1; }
                 else if (p.x <= left) { p.x = left; enemyDir[i] = 1; }
                 t.position = p;
-                SpriteRenderer sr = enemyRenderers[i];
-                if (sr != null)
-                {
-                    sr.flipX = enemyDir[i] < 0;
-                    if (playerAnimator != null)
-                    {
-                        Sprite frame = playerAnimator.RunFrameAt(Time.time);
-                        if (frame != null) sr.sprite = frame;
-                    }
-                }
                 if (playerController != null && !playerController.IsDead && playerController.HurtBounds.Intersects(EnemyHurtBounds(i)))
                 {
                     playerController.TakeHit(t.position, 1, false);
@@ -315,7 +300,7 @@ namespace Barebones
 
         private Bounds EnemyHurtBounds(int index)
         {
-            Vector3 center = enemies[index].target.position + new Vector3(0f, 0.65f, 0f);
+            Vector3 center = enemies[index].target.position;
             return new Bounds(center, new Vector3(0.55f, 1.3f, 1f));
         }
 
@@ -350,7 +335,6 @@ namespace Barebones
                 enemyDir[i] = 1;
                 enemies[i].target.position = enemyStart[i];
                 enemies[i].target.gameObject.SetActive(true);
-                if (enemyRenderers[i] != null) enemyRenderers[i].flipX = false;
             }
         }
 

@@ -10,6 +10,7 @@ namespace Barebones
         public Texture2D spriteSheet;
 
         [Header("Sprite Sheet")]
+        public bool useSpriteSheet = true;
         public int sheetColumns = 6;
         public int sheetRows = 8;
         public float pixelsPerUnit = 32f;
@@ -33,6 +34,7 @@ namespace Barebones
         private void Awake()
         {
             if (targetRenderer == null) targetRenderer = GetComponent<SpriteRenderer>();
+            if (!useSpriteSheet) return;
             if (spriteSheet == null) spriteSheet = Resources.Load<Texture2D>("Marrow_SpriteSheet");
             if (spriteSheet != null) clips = SliceSheet(spriteSheet, sheetColumns, sheetRows, pixelsPerUnit, pointFilter);
         }

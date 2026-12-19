@@ -29,7 +29,6 @@ namespace Barebones.EditorTools
         private static readonly Color WallColor = new Color32(46, 53, 88, 255);
         private static readonly Color BackdropColor = new Color32(27, 23, 56, 255);
         private static readonly Color SpikeColor = new Color32(232, 93, 117, 255);
-        private static readonly Color EnemyTint = new Color(0.62f, 0.92f, 0.86f, 1f);
         private static readonly Color CameraBackground = new Color32(18, 16, 42, 255);
 
         private struct PlatformSpec
@@ -168,9 +167,10 @@ namespace Barebones.EditorTools
             GameObject playerGo = BuildPlayer(rootTransform);
             Rigidbody2D playerBody = playerGo.GetComponent<Rigidbody2D>();
             BoxCollider2D playerCollider = playerGo.GetComponent<BoxCollider2D>();
-            SpriteRenderer playerRenderer = playerGo.GetComponent<SpriteRenderer>();
+            SpriteRenderer playerRenderer = playerGo.GetComponentInChildren<SpriteRenderer>();
             PlayerController playerController = playerGo.AddComponent<PlayerController>();
             PlayerAnimator playerAnimator = playerGo.AddComponent<PlayerAnimator>();
+            playerAnimator.useSpriteSheet = false;
             playerAnimator.targetRenderer = playerRenderer;
             playerAnimator.spriteSheet = sheet;
             playerController.body = playerBody;
@@ -187,10 +187,12 @@ namespace Barebones.EditorTools
             {
                 EnemySpec spec = EnemySpecs[i];
                 GameObject enemyGo = NewChild(spec.name, enemyRoot);
-                enemyGo.transform.localPosition = new Vector3(spec.x, spec.y + 0.02f, 0f);
+                enemyGo.transform.localPosition = new Vector3(spec.x, spec.y + 0.67f, 0f);
+                enemyGo.transform.localScale = new Vector3(0.75f, 1.3f, 1f);
                 SpriteRenderer sr = enemyGo.AddComponent<SpriteRenderer>();
+                sr.sprite = whiteboxSprite;
                 sr.sortingOrder = 5;
-                sr.color = EnemyTint;
+                sr.color = Color.white;
                 enemyEntries.Add(new EnemyEntry { target = enemyGo.transform, patrolRange = spec.range, moveSpeed = spec.speed });
             }
 
@@ -198,7 +200,6 @@ namespace Barebones.EditorTools
             Platformer game = gameGo.AddComponent<Platformer>();
             game.player = playerGo.transform;
             game.playerController = playerController;
-            game.playerAnimator = playerAnimator;
             game.cameraTransform = cameraGo.transform;
             game.viewCamera = camera;
             game.gatekeeper = gatekeeper;
@@ -264,11 +265,12 @@ namespace Barebones.EditorTools
             }
 
             GameObject gatekeeper = NewChild("Gatekeeper", tower);
-            gatekeeper.transform.localPosition = new Vector3(GatekeeperX, GatekeeperY, 0f);
-            gatekeeper.transform.localScale = new Vector3(1.2f, 1.2f, 1f);
+            gatekeeper.transform.localPosition = new Vector3(GatekeeperX, GatekeeperY + 0.9f, 0f);
+            gatekeeper.transform.localScale = new Vector3(1f, 1.8f, 1f);
             SpriteRenderer gatekeeperRenderer = gatekeeper.AddComponent<SpriteRenderer>();
-            gatekeeperRenderer.sprite = gatekeeperSprite;
+            gatekeeperRenderer.sprite = whiteboxSprite;
             gatekeeperRenderer.sortingOrder = 3;
+            gatekeeperRenderer.color = Color.white;
             return spikeTransforms;
         }
 
@@ -277,7 +279,11 @@ namespace Barebones.EditorTools
             GameObject go = NewChild("Player", parent);
             go.transform.localPosition = new Vector3(StartX, StartY, 0f);
             go.layer = PlayerLayer;
-            SpriteRenderer sr = go.AddComponent<SpriteRenderer>();
+            GameObject visual = NewChild("Visual", go.transform);
+            visual.transform.localPosition = new Vector3(0f, 0.675f, 0f);
+            visual.transform.localScale = new Vector3(0.5f, 1.35f, 1f);
+            SpriteRenderer sr = visual.AddComponent<SpriteRenderer>();
+            sr.sprite = whiteboxSprite;
             sr.sortingOrder = 10;
             sr.color = Color.white;
             Rigidbody2D body = go.AddComponent<Rigidbody2D>();
