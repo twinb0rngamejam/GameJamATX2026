@@ -15,7 +15,7 @@ namespace Barebones
 
         [Header("Movement")]
         public float moveSpeed = 7.5f;
-        public float jumpSpeed = 15.5f;
+        public float jumpSpeed = 13f;
         public float gravityScale = 3f;
         public float maxFallSpeed = 20f;
         public float coyoteTime = 0.1f;
@@ -24,7 +24,7 @@ namespace Barebones
         public int groundMask = 64;
 
         [Header("Abilities")]
-        public float doubleJumpSpeed = 14f;
+        public float doubleJumpSpeed = 12.5f;
         public float wallSlideSpeed = 2.5f;
         public float wallJumpHorizontalSpeed = 9.5f;
         public float wallJumpVerticalSpeed = 15.5f;

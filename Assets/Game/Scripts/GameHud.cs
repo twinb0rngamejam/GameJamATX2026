@@ -203,7 +203,7 @@ namespace Barebones
             Fill(new Rect(0f, 0f, Screen.width, Screen.height), new Color(0.035f, 0.03f, 0.08f, 0.95f));
             float cx = Screen.width * 0.5f;
             float top = Screen.height * 0.09f;
-            Label(new Rect(cx - 320f * scale, top, 640f * scale, 86f * scale), "BARE BONES", bigStyle, Gold);
+            Label(new Rect(cx - 320f * scale, top, 640f * scale, 86f * scale), "Eskullate", bigStyle, Gold);
             Label(new Rect(cx - 340f * scale, top + 92f * scale, 680f * scale, 34f * scale), "The gate opens. You are reborn as...", centerStyle, Ivory);
             float fishW = 260f * scale;
             float fishH = 180f * scale;

@@ -128,9 +128,17 @@ namespace Barebones
 
         [Header("Camera")]
         public float cameraVerticalOffset = 1.2f;
-        public float cameraMinY = 4.2f;
+        public float cameraMinY = 2.6f;
         public float cameraMaxY = 28.4f;
+        public float cameraMinX = -9.6f;
+        public float cameraMaxX = 9.6f;
         public float cameraSmoothTime = 0.12f;
+
+        [Header("Music")]
+        public AudioSource musicSource;
+        public AudioClip[] waveMusic;
+        public AudioClip titleMusic;
+        [Range(0f, 1f)] public float musicVolume = 0.7f;
 
         private const float CharsPerSecond = 46f;
 
@@ -218,6 +226,7 @@ namespace Barebones
             if (playerController != null) playerController.RevivePlayer(startX, startY, true);
             SnapCamera();
             ShowToast("Climb the spire. Reach the gatekeeper at the top.", 4f);
+            PlayWaveMusic(climb);
         }
 
         private void OnDestroy()
@@ -266,8 +275,13 @@ namespace Barebones
 
         private Vector3 CameraTarget()
         {
+            float halfHeight = viewCamera != null ? viewCamera.orthographicSize : 3.4f;
+            float halfWidth = viewCamera != null ? halfHeight * Mathf.Max(0.1f, viewCamera.aspect) : halfHeight * 16f / 9f;
+            float minX = cameraMinX + halfWidth;
+            float maxX = cameraMaxX - halfWidth;
+            float x = minX <= maxX ? Mathf.Clamp(player.position.x, minX, maxX) : (cameraMinX + cameraMaxX) * 0.5f;
             float y = Mathf.Clamp(player.position.y + cameraVerticalOffset, cameraMinY, cameraMaxY);
-            return new Vector3(0f, y, cameraTransform.position.z);
+            return new Vector3(x, y, cameraTransform.position.z);
         }
 
         private void SnapCamera()
@@ -424,6 +438,7 @@ namespace Barebones
         {
             state = GameState.Won;
             if (playerController != null) playerController.SetInputEnabled(false);
+            PlayTitleMusic();
         }
 
         private IEnumerator FadeResetRoutine(Action midpointAction)
@@ -462,6 +477,7 @@ namespace Barebones
             ResetEnemies();
             SnapCamera();
             ShowToast(message, 5f);
+            PlayWaveMusic(climb);
         }
 
         private void ResetAfterDeath()
@@ -474,6 +490,7 @@ namespace Barebones
             ResetEnemies();
             SnapCamera();
             ShowToast("You crumble... and rise at the bottom.  Climb " + climb + " of " + totalClimbs + ".", 4.5f);
+            PlayWaveMusic(climb);
         }
 
         private void RestartFromScratch()
@@ -487,6 +504,28 @@ namespace Barebones
             ResetEnemies();
             SnapCamera();
             ShowToast("Climb the spire. Reach the gatekeeper at the top.", 4f);
+            PlayWaveMusic(climb);
+        }
+
+        private void PlayWaveMusic(int wave)
+        {
+            if (waveMusic == null || waveMusic.Length == 0) return;
+            PlayMusicClip(waveMusic[Mathf.Clamp(wave - 1, 0, waveMusic.Length - 1)]);
+        }
+
+        private void PlayTitleMusic()
+        {
+            PlayMusicClip(titleMusic);
+        }
+
+        private void PlayMusicClip(AudioClip clip)
+        {
+            if (musicSource == null || clip == null) return;
+            if (musicSource.clip == clip && musicSource.isPlaying) return;
+            musicSource.clip = clip;
+            musicSource.loop = true;
+            musicSource.volume = musicVolume;
+            musicSource.Play();
         }
 
         private void ShowToast(string message, float seconds)
