@@ -118,6 +118,12 @@ namespace Barebones
         public Transform gatekeeper;
         public EnemyEntry[] enemies;
         public Transform[] spikes;
+        public Sprite[] enemyRunFrames;
+        public float enemyRunFps = 11f;
+        public Sprite[] gateFrames;
+        public float gateFps = 6f;
+        public Sprite[] playerDeathBones;
+        public Sprite[] enemyDeathBones;
 
         [Header("Level Flow")]
         public float startX = -1.5f;
@@ -131,7 +137,7 @@ namespace Barebones
 
         [Header("Camera")]
         public float cameraVerticalOffset = 1.2f;
-        public float cameraMinY = 2.6f;
+        public float cameraMinY = 1.0f;
         public float cameraMaxY = 28.4f;
         public float cameraMinX = -9.6f;
         public float cameraMaxX = 9.6f;
@@ -143,7 +149,34 @@ namespace Barebones
         public AudioClip titleMusic;
         [Range(0f, 1f)] public float musicVolume = 0.7f;
 
+        [Header("SFX")]
+        [Range(0f, 1f)] public float sfxVolume = 0.75f;
+        public AudioClip[] jumpSfx;
+        public AudioClip doubleJumpSfx;
+        public AudioClip[] wallJumpSfx;
+        public AudioClip airDashSfx;
+        public AudioClip[] swordSwingSfx;
+        public AudioClip[] runSfx;
+        public AudioClip hurtSfx;
+        public AudioClip gateOpenSfx;
+        public float runSfxInterval = 0.25f;
+
         private const float CharsPerSecond = 46f;
+        private const int DeathPiecePoolSize = 24;
+        private const float DeathBurstGravity = 6.5f;
+        private const int SfxSourceCount = 8;
+
+        private sealed class DeathPiece
+        {
+            public Transform transform;
+            public SpriteRenderer renderer;
+            public Vector2 velocity;
+            public float spin;
+            public float angle;
+            public float age;
+            public float life;
+            public bool active;
+        }
 
         private GameState state;
         private int climb;
@@ -151,6 +184,13 @@ namespace Barebones
         private Vector3[] enemyStart;
         private int[] enemyDir;
         private bool[] enemyAlive;
+        private SpriteRenderer[] enemyRenderer;
+        private float[] enemyTimer;
+        private SpriteRenderer gateRenderer;
+        private float gateTimer;
+        private DeathPiece[] deathPieces;
+        private AudioSource[] sfxSources;
+        private int sfxCursor;
         private Bounds[] spikeBounds;
         private Vector3 cameraVelocity;
 
@@ -192,18 +232,25 @@ namespace Barebones
             if (cameraTransform == null && Camera.main != null) cameraTransform = Camera.main.transform;
             if (viewCamera == null && cameraTransform != null) viewCamera = cameraTransform.GetComponent<Camera>();
             if (playerController != null) playerController.Died += OnPlayerDied;
+            if (gatekeeper != null) gateRenderer = gatekeeper.GetComponentInChildren<SpriteRenderer>(true);
+            deathPieces = new DeathPiece[DeathPiecePoolSize];
+            InitSfx();
 
             int count = enemies != null ? enemies.Length : 0;
             enemyStart = new Vector3[count];
             enemyDir = new int[count];
             enemyAlive = new bool[count];
+            enemyRenderer = new SpriteRenderer[count];
+            enemyTimer = new float[count];
             for (int i = 0; i < count; i++)
             {
                 if (enemies[i] == null || enemies[i].target == null) continue;
                 enemyStart[i] = enemies[i].target.position;
                 enemyDir[i] = 1;
                 enemyAlive[i] = true;
+                enemyRenderer[i] = enemies[i].target.GetComponentInChildren<SpriteRenderer>(true);
             }
+            for (int i = 0; i < count; i++) UpdateEnemyView(i, 0f);
 
             if (spikes != null)
             {
@@ -268,6 +315,8 @@ namespace Barebones
 
             UpdateEnemies(dt);
             UpdateSpikes();
+            UpdateGate(dt);
+            UpdateDeathPieces(dt);
         }
 
         private void LateUpdate()
@@ -278,7 +327,7 @@ namespace Barebones
 
         private Vector3 CameraTarget()
         {
-            float halfHeight = viewCamera != null ? viewCamera.orthographicSize : 3.4f;
+            float halfHeight = viewCamera != null ? viewCamera.orthographicSize : 2.2f;
             float halfWidth = viewCamera != null ? halfHeight * Mathf.Max(0.1f, viewCamera.aspect) : halfHeight * 16f / 9f;
             float minX = cameraMinX + halfWidth;
             float maxX = cameraMaxX - halfWidth;
@@ -308,11 +357,24 @@ namespace Barebones
                 if (p.x >= right) { p.x = right; enemyDir[i] = -1; }
                 else if (p.x <= left) { p.x = left; enemyDir[i] = 1; }
                 t.position = p;
+                UpdateEnemyView(i, dt);
                 if (playerController != null && !playerController.IsDead && playerController.HurtBounds.Intersects(EnemyHurtBounds(i)))
                 {
                     playerController.TakeHit(t.position, 1, false);
                 }
             }
+        }
+
+        private void UpdateEnemyView(int index, float dt)
+        {
+            SpriteRenderer sr = enemyRenderer[index];
+            if (sr == null) return;
+            sr.flipX = enemyDir[index] < 0;
+            if (enemyRunFrames == null || enemyRunFrames.Length == 0) return;
+            enemyTimer[index] += dt;
+            int frame = Mathf.FloorToInt(enemyTimer[index] * Mathf.Max(1f, enemyRunFps)) % enemyRunFrames.Length;
+            Sprite sprite = enemyRunFrames[frame];
+            if (sprite != null) sr.sprite = sprite;
         }
 
         private Bounds EnemyHurtBounds(int index)
@@ -339,19 +401,35 @@ namespace Barebones
         private void DefeatEnemy(int index)
         {
             enemyAlive[index] = false;
-            if (enemies[index].target != null) enemies[index].target.gameObject.SetActive(false);
+            if (enemies[index].target != null)
+            {
+                Vector3 origin = enemies[index].target.position;
+                int order = 6;
+                SpriteRenderer sr = enemyRenderer[index];
+                if (sr != null)
+                {
+                    origin = sr.bounds.center;
+                    order = sr.sortingOrder + 1;
+                }
+                SpawnDeathBurst(origin, enemyDeathBones, order);
+                PlaySfx(hurtSfx, 0.55f, 1.22f);
+                enemies[index].target.gameObject.SetActive(false);
+            }
         }
 
         private void ResetEnemies()
         {
             if (enemies == null) return;
+            ClearDeathPieces();
             for (int i = 0; i < enemies.Length; i++)
             {
                 if (enemies[i] == null || enemies[i].target == null) continue;
                 enemyAlive[i] = true;
                 enemyDir[i] = 1;
+                enemyTimer[i] = 0f;
                 enemies[i].target.position = enemyStart[i];
                 enemies[i].target.gameObject.SetActive(true);
+                UpdateEnemyView(i, 0f);
             }
         }
 
@@ -366,6 +444,103 @@ namespace Barebones
                     playerController.TakeHit(spikeBounds[i].center, 1, true);
                     return;
                 }
+            }
+        }
+
+        private void UpdateGate(float dt)
+        {
+            if (gateRenderer == null || gateFrames == null || gateFrames.Length < 2) return;
+            gateTimer += dt;
+            int frame = Mathf.FloorToInt(gateTimer * Mathf.Max(1f, gateFps)) % gateFrames.Length;
+            Sprite sprite = gateFrames[frame];
+            if (sprite != null) gateRenderer.sprite = sprite;
+        }
+
+        public void SpawnPlayerDeath()
+        {
+            Vector3 origin = player != null ? player.position + new Vector3(0f, 0.23f, 0f) : Vector3.zero;
+            int order = 11;
+            if (playerController != null && playerController.spriteRenderer != null)
+            {
+                origin = playerController.spriteRenderer.bounds.center;
+                order = playerController.spriteRenderer.sortingOrder + 1;
+            }
+            SpawnDeathBurst(origin, playerDeathBones, order);
+        }
+
+        private void SpawnDeathBurst(Vector3 origin, Sprite[] sprites, int sortingOrder)
+        {
+            if (deathPieces == null || sprites == null || sprites.Length == 0) return;
+            float side = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+            int spawned = 0;
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                Sprite sprite = sprites[i];
+                if (sprite == null) continue;
+                int slot = -1;
+                for (int j = 0; j < deathPieces.Length; j++)
+                {
+                    if (deathPieces[j] == null || !deathPieces[j].active) { slot = j; break; }
+                }
+                if (slot < 0) break;
+                DeathPiece piece = deathPieces[slot];
+                if (piece == null)
+                {
+                    GameObject go = new GameObject("Death Piece");
+                    go.transform.SetParent(transform, false);
+                    piece = new DeathPiece { transform = go.transform, renderer = go.AddComponent<SpriteRenderer>() };
+                    deathPieces[slot] = piece;
+                }
+                bool lead = spawned % 2 == 0;
+                piece.active = true;
+                piece.renderer.enabled = true;
+                piece.renderer.sprite = sprite;
+                piece.renderer.sortingOrder = sortingOrder;
+                piece.renderer.color = Color.white;
+                piece.transform.position = origin + new Vector3(UnityEngine.Random.Range(-0.05f, 0.05f), UnityEngine.Random.Range(-0.05f, 0.05f), 0f);
+                piece.angle = 0f;
+                piece.transform.rotation = Quaternion.identity;
+                piece.velocity = new Vector2((lead ? side : -side) * UnityEngine.Random.Range(0.35f, 1.15f), UnityEngine.Random.Range(1.8f, 2.35f));
+                piece.spin = UnityEngine.Random.Range(150f, 380f) * (lead ? -side : side);
+                piece.age = 0f;
+                piece.life = UnityEngine.Random.Range(0.5f, 0.68f);
+                spawned++;
+            }
+        }
+
+        private void UpdateDeathPieces(float dt)
+        {
+            if (deathPieces == null) return;
+            for (int i = 0; i < deathPieces.Length; i++)
+            {
+                DeathPiece piece = deathPieces[i];
+                if (piece == null || !piece.active) continue;
+                piece.age += dt;
+                if (piece.age >= piece.life)
+                {
+                    piece.active = false;
+                    piece.renderer.enabled = false;
+                    continue;
+                }
+                piece.velocity.y -= DeathBurstGravity * dt;
+                piece.transform.position += new Vector3(piece.velocity.x, piece.velocity.y, 0f) * dt;
+                piece.angle += piece.spin * dt;
+                piece.transform.rotation = Quaternion.Euler(0f, 0f, piece.angle);
+                Color color = piece.renderer.color;
+                color.a = 1f - Mathf.InverseLerp(0.45f, 1f, piece.age / piece.life);
+                piece.renderer.color = color;
+            }
+        }
+
+        private void ClearDeathPieces()
+        {
+            if (deathPieces == null) return;
+            for (int i = 0; i < deathPieces.Length; i++)
+            {
+                DeathPiece piece = deathPieces[i];
+                if (piece == null || !piece.active) continue;
+                piece.active = false;
+                piece.renderer.enabled = false;
             }
         }
 
@@ -441,6 +616,7 @@ namespace Barebones
         {
             state = GameState.Won;
             if (playerController != null) playerController.SetInputEnabled(false);
+            PlaySfx(gateOpenSfx, 0.8f);
             PlayTitleMusic();
         }
 
@@ -529,6 +705,39 @@ namespace Barebones
             musicSource.loop = true;
             musicSource.volume = musicVolume;
             musicSource.Play();
+        }
+
+        private void InitSfx()
+        {
+            sfxSources = new AudioSource[SfxSourceCount];
+            for (int i = 0; i < sfxSources.Length; i++)
+            {
+                GameObject go = new GameObject("Sfx " + (i + 1));
+                go.transform.SetParent(transform, false);
+                AudioSource source = go.AddComponent<AudioSource>();
+                source.playOnAwake = false;
+                source.loop = false;
+                source.spatialBlend = 0f;
+                sfxSources[i] = source;
+            }
+        }
+
+        public void PlaySfx(AudioClip clip, float volume = 1f, float pitch = 1f)
+        {
+            if (clip == null || sfxSources == null || sfxSources.Length == 0) return;
+            AudioSource source = sfxSources[sfxCursor];
+            sfxCursor = (sfxCursor + 1) % sfxSources.Length;
+            source.Stop();
+            source.clip = clip;
+            source.pitch = pitch;
+            source.volume = Mathf.Clamp01(volume) * sfxVolume;
+            source.Play();
+        }
+
+        public void PlaySfxRandom(AudioClip[] clips, float volume = 1f, float pitch = 1f)
+        {
+            if (clips == null || clips.Length == 0) return;
+            PlaySfx(clips[UnityEngine.Random.Range(0, clips.Length)], volume, pitch);
         }
 
         private void ShowToast(string message, float seconds)

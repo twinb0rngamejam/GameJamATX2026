@@ -82,6 +82,7 @@ namespace Barebones
         private float deathTimer;
         private float doubleJumpTimer;
         private bool wallSliding;
+        private float runSfxTimer;
 
         public event Action Died;
 
@@ -263,6 +264,7 @@ namespace Barebones
                 velocity.x = dashDir * airDashSpeed;
                 velocity.y = 0f;
                 Play(Anim.Jump, true);
+                if (game != null) game.PlaySfx(game.airDashSfx, 0.6f);
                 body.linearVelocity = velocity;
                 wasGrounded = grounded;
                 UpdatePlayerAnim();
@@ -281,6 +283,7 @@ namespace Barebones
                     coyoteTimer = 0f;
                     jumpBufferTimer = 0f;
                     Play(Anim.Jump, true);
+                    if (game != null) game.PlaySfxRandom(game.jumpSfx, 0.6f);
                 }
                 else if (wallDir != 0 && Has(Equipment.Gloves))
                 {
@@ -290,6 +293,7 @@ namespace Barebones
                     controlLockTimer = wallJumpControlLock;
                     jumpBufferTimer = 0f;
                     Play(Anim.Jump, true);
+                    if (game != null) game.PlaySfxRandom(game.wallJumpSfx, 0.6f);
                 }
                 else if (airJumpsRemaining > 0 && Has(Equipment.Boots))
                 {
@@ -298,6 +302,7 @@ namespace Barebones
                     jumpBufferTimer = 0f;
                     doubleJumpTimer = 0.24f;
                     Play(Anim.DoubleJump, true);
+                    if (game != null) game.PlaySfx(game.doubleJumpSfx, 0.6f);
                 }
             }
 
@@ -323,6 +328,7 @@ namespace Barebones
                     attackTimer = attackDuration;
                     attackCooldownTimer = attackCooldown;
                     Play(Anim.Attack, true);
+                    if (game != null) game.PlaySfxRandom(game.swordSwingSfx, 0.5f);
                     TrySwordHit();
                 }
             }
@@ -353,6 +359,7 @@ namespace Barebones
             body.linearVelocity = velocity;
             wasGrounded = grounded;
             UpdatePlayerAnim();
+            UpdateFootsteps(dt);
             CheckKillPlane();
         }
 
@@ -455,6 +462,7 @@ namespace Barebones
             lastSafePos = new Vector2(x, y);
             if (spriteRenderer != null)
             {
+                spriteRenderer.enabled = true;
                 spriteRenderer.flipX = false;
                 spriteRenderer.color = Color.white;
             }
@@ -465,6 +473,7 @@ namespace Barebones
         {
             if (dead || pogoActive || invulnTimer > 0f || (game != null && game.State != GameState.Playing)) return;
             hearts = Mathf.Max(0, hearts - damage);
+            if (game != null) game.PlaySfx(game.hurtSfx, 0.7f, hearts <= 0 ? 0.78f : 1f);
             if (hearts <= 0)
             {
                 dead = true;
@@ -474,6 +483,8 @@ namespace Barebones
                 body.gravityScale = gravityScale;
                 body.linearVelocity = new Vector2(0f, Mathf.Min(body.linearVelocity.y, 0f));
                 Play(Anim.Down, true);
+                if (game != null) game.SpawnPlayerDeath();
+                if (spriteRenderer != null) spriteRenderer.enabled = false;
                 if (!deathPending)
                 {
                     deathPending = true;
@@ -527,6 +538,15 @@ namespace Barebones
             if (wallSliding) return Anim.WallCling;
             if (doubleJumpTimer > 0f) return Anim.DoubleJump;
             return body.linearVelocity.y > 0.1f ? Anim.Jump : Anim.Fall;
+        }
+
+        private void UpdateFootsteps(float dt)
+        {
+            if (runSfxTimer > 0f) runSfxTimer -= dt;
+            if (runSfxTimer > 0f || game == null || !grounded || attackTimer > 0f || pogoActive) return;
+            if (Mathf.Abs(body.linearVelocity.x) < 1.5f) return;
+            game.PlaySfxRandom(game.runSfx, 0.35f);
+            runSfxTimer = Mathf.Max(0.08f, game.runSfxInterval);
         }
 
         private void Play(Anim clip, bool restart = false)
