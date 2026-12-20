@@ -33,7 +33,10 @@ namespace Barebones
         Jump = 4,
         Hurt = 5,
         Guard = 6,
-        Down = 7
+        Down = 7,
+        Fall = 8,
+        DoubleJump = 9,
+        WallCling = 10
     }
 
     [Serializable]

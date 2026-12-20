@@ -1,31 +1,44 @@
+using System;
 using UnityEngine;
 
 namespace Barebones
 {
+    [Serializable]
+    public sealed class AnimationClipSet
+    {
+        public Sprite[] idle;
+        public Sprite[] run;
+        public Sprite[] jump;
+        public Sprite[] fall;
+        public Sprite[] doubleJump;
+        public Sprite[] wallCling;
+        public Sprite[] attack;
+        public Sprite[] kick;
+        public Sprite[] hurt;
+        public Sprite[] guard;
+        public Sprite[] down;
+    }
+
     [DisallowMultipleComponent]
     public sealed class PlayerAnimator : MonoBehaviour
     {
         [Header("Scene References")]
         public SpriteRenderer targetRenderer;
-        public Texture2D spriteSheet;
 
-        [Header("Sprite Sheet")]
-        public bool useSpriteSheet = true;
-        public int sheetColumns = 6;
-        public int sheetRows = 8;
-        public float pixelsPerUnit = 32f;
-        public bool pointFilter = true;
+        [Header("Sprite Sets")]
+        public AnimationClipSet bare = new AnimationClipSet();
+        public AnimationClipSet sword = new AnimationClipSet();
+        public bool swordEquipped = true;
 
         [Header("Clip Speed")]
-        public float idleFps = 6f;
-        public float runFps = 14f;
+        public float runFps = 16f;
+        public float doubleJumpFps = 10f;
         public float attackFps = 20f;
         public float kickFps = 18f;
-        public float jumpFps = 12f;
         public float hurtFps = 18f;
-        public float guardFps = 8f;
         public float downFps = 10f;
 
+        private static readonly Sprite[] Empty = new Sprite[0];
         private Sprite[][] clips;
         private Anim currentClip = Anim.Idle;
         private int currentFrame;
@@ -33,10 +46,19 @@ namespace Barebones
 
         private void Awake()
         {
-            if (targetRenderer == null) targetRenderer = GetComponent<SpriteRenderer>();
-            if (!useSpriteSheet) return;
-            if (spriteSheet == null) spriteSheet = Resources.Load<Texture2D>("Marrow_SpriteSheet");
-            if (spriteSheet != null) clips = SliceSheet(spriteSheet, sheetColumns, sheetRows, pixelsPerUnit, pointFilter);
+            if (targetRenderer == null) targetRenderer = GetComponentInChildren<SpriteRenderer>();
+            RebuildClips();
+            ApplyFrame();
+        }
+
+        public void SetSwordEquipped(bool equipped)
+        {
+            if (clips != null && swordEquipped == equipped) return;
+            swordEquipped = equipped;
+            RebuildClips();
+            currentFrame = 0;
+            frameTimer = 0f;
+            ApplyFrame();
         }
 
         public void Play(Anim clip, bool restart = false)
@@ -71,14 +93,6 @@ namespace Barebones
             ApplyFrame();
         }
 
-        public Sprite RunFrameAt(float time)
-        {
-            if (clips == null) return null;
-            Sprite[] frames = clips[(int)Anim.Run];
-            if (frames == null || frames.Length == 0) return null;
-            return frames[Mathf.FloorToInt(time * runFps) % frames.Length];
-        }
-
         private void ApplyFrame()
         {
             if (targetRenderer == null || clips == null) return;
@@ -88,17 +102,58 @@ namespace Barebones
             targetRenderer.sprite = frames[currentFrame];
         }
 
+        private void RebuildClips()
+        {
+            AnimationClipSet main = swordEquipped ? sword : bare;
+            AnimationClipSet alt = swordEquipped ? bare : null;
+            clips = new Sprite[Enum.GetValues(typeof(Anim)).Length][];
+            for (int i = 0; i < clips.Length; i++)
+            {
+                Anim clip = (Anim)i;
+                Sprite[] frames = NonEmpty(Frames(main, clip));
+                if (frames == null && alt != null) frames = NonEmpty(Frames(alt, clip));
+                if (frames == null && clip == Anim.DoubleJump)
+                {
+                    frames = NonEmpty(main.jump);
+                    if (frames == null && alt != null) frames = NonEmpty(alt.jump);
+                }
+                clips[i] = frames ?? Empty;
+            }
+        }
+
+        private static Sprite[] NonEmpty(Sprite[] frames)
+        {
+            return frames != null && frames.Length > 0 ? frames : null;
+        }
+
+        private static Sprite[] Frames(AnimationClipSet set, Anim clip)
+        {
+            switch (clip)
+            {
+                case Anim.Idle: return set.idle;
+                case Anim.Run: return set.run;
+                case Anim.Attack: return set.attack;
+                case Anim.Kick: return set.kick;
+                case Anim.Jump: return set.jump;
+                case Anim.Hurt: return set.hurt;
+                case Anim.Guard: return set.guard;
+                case Anim.Down: return set.down;
+                case Anim.Fall: return set.fall;
+                case Anim.DoubleJump: return set.doubleJump;
+                case Anim.WallCling: return set.wallCling;
+            }
+            return null;
+        }
+
         private float FpsFor(Anim clip)
         {
             switch (clip)
             {
-                case Anim.Idle: return idleFps;
                 case Anim.Run: return runFps;
+                case Anim.DoubleJump: return doubleJumpFps;
                 case Anim.Attack: return attackFps;
                 case Anim.Kick: return kickFps;
-                case Anim.Jump: return jumpFps;
                 case Anim.Hurt: return hurtFps;
-                case Anim.Guard: return guardFps;
                 case Anim.Down: return downFps;
             }
             return 12f;
@@ -106,55 +161,7 @@ namespace Barebones
 
         private static bool Loops(Anim clip)
         {
-            return clip == Anim.Idle || clip == Anim.Run || clip == Anim.Jump || clip == Anim.Guard;
-        }
-
-        private static Sprite[][] SliceSheet(Texture2D sheet, int columns, int rows, float ppu, bool point)
-        {
-            if (sheet == null) return null;
-            sheet.filterMode = point ? FilterMode.Point : FilterMode.Bilinear;
-            columns = Mathf.Max(1, columns);
-            rows = Mathf.Max(1, rows);
-            int cellW = sheet.width / columns;
-            int cellH = sheet.height / rows;
-            if (cellW <= 0 || cellH <= 0) return null;
-            Color32[] pixels = null;
-            if (sheet.isReadable)
-            {
-                try { pixels = sheet.GetPixels32(); } catch { pixels = null; }
-            }
-            Sprite[][] result = new Sprite[rows][];
-            for (int row = 0; row < rows; row++)
-            {
-                int rectY = sheet.height - (row + 1) * cellH;
-                int frames = pixels != null ? DetectFrames(pixels, sheet.width, columns, cellW, cellH, rectY) : columns;
-                result[row] = new Sprite[frames];
-                for (int col = 0; col < frames; col++)
-                {
-                    Sprite sprite = Sprite.Create(sheet, new Rect(col * cellW, rectY, cellW, cellH), new Vector2(0.5f, 0f), ppu, 0, SpriteMeshType.FullRect);
-                    sprite.name = "Marrow_" + (Anim)row + "_" + (col + 1);
-                    result[row][col] = sprite;
-                }
-            }
-            return result;
-        }
-
-        private static int DetectFrames(Color32[] pixels, int texW, int columns, int cellW, int cellH, int rectY)
-        {
-            for (int col = columns - 1; col >= 0; col--)
-            {
-                bool visible = false;
-                for (int y = rectY; y < rectY + cellH && !visible; y++)
-                {
-                    int rowOffset = y * texW;
-                    for (int x = col * cellW; x < (col + 1) * cellW; x++)
-                    {
-                        if (pixels[rowOffset + x].a > 8) { visible = true; break; }
-                    }
-                }
-                if (visible) return col + 1;
-            }
-            return 0;
+            return clip == Anim.Idle || clip == Anim.Run || clip == Anim.Jump || clip == Anim.Fall || clip == Anim.WallCling || clip == Anim.Guard;
         }
     }
 }

@@ -80,6 +80,8 @@ namespace Barebones
         private bool attackPressQueued;
         private bool deathPending;
         private float deathTimer;
+        private float doubleJumpTimer;
+        private bool wallSliding;
 
         public event Action Died;
 
@@ -112,6 +114,7 @@ namespace Barebones
             if (animator == null) animator = GetComponent<PlayerAnimator>();
             equipment = Equipment.All;
             hearts = maxHearts;
+            if (animator != null) animator.SetSwordEquipped(Has(Equipment.Sword));
         }
 
         private void SampleInput()
@@ -162,6 +165,7 @@ namespace Barebones
 
             grounded = CheckGrounded();
             wallDir = grounded ? 0 : CheckWall();
+            wallSliding = false;
 
             if (jumpBufferTimer > 0f) jumpBufferTimer -= dt;
             if (controlLockTimer > 0f) controlLockTimer -= dt;
@@ -169,6 +173,7 @@ namespace Barebones
             if (dashCooldownTimer > 0f) dashCooldownTimer -= dt;
             if (hurtTimer > 0f) hurtTimer -= dt;
             if (invulnTimer > 0f) invulnTimer -= dt;
+            if (doubleJumpTimer > 0f) doubleJumpTimer -= dt;
 
             bool canControl = inputEnabled && !dead && (game == null || game.State == GameState.Playing);
 
@@ -291,13 +296,15 @@ namespace Barebones
                     airJumpsRemaining--;
                     velocity.y = doubleJumpSpeed;
                     jumpBufferTimer = 0f;
-                    Play(Anim.Jump, true);
+                    doubleJumpTimer = 0.24f;
+                    Play(Anim.DoubleJump, true);
                 }
             }
 
             if (!grounded && wallDir != 0 && inputX == wallDir && Has(Equipment.Gloves) && controlLockTimer <= 0f && velocity.y < -wallSlideSpeed)
             {
                 velocity.y = -wallSlideSpeed;
+                wallSliding = true;
             }
 
             if (attackPressed && attackCooldownTimer <= 0f)
@@ -377,6 +384,7 @@ namespace Barebones
         public void SetEquipment(Equipment value)
         {
             equipment = value;
+            if (animator != null) animator.SetSwordEquipped(Has(Equipment.Sword));
             if (!Has(Equipment.Boots)) airJumpsRemaining = 0;
             if (!Has(Equipment.Cloak))
             {
@@ -394,6 +402,7 @@ namespace Barebones
         public void StripEquipment(Equipment flag)
         {
             equipment &= ~flag;
+            if (animator != null) animator.SetSwordEquipped(Has(Equipment.Sword));
         }
 
         public void SetInputEnabled(bool enabled)
@@ -440,6 +449,8 @@ namespace Barebones
             grounded = false;
             wasGrounded = false;
             wallDir = 0;
+            wallSliding = false;
+            doubleJumpTimer = 0f;
             facing = 1;
             lastSafePos = new Vector2(x, y);
             if (spriteRenderer != null)
@@ -504,11 +515,18 @@ namespace Barebones
             else if (hurtTimer > 0f) clip = Anim.Hurt;
             else if (pogoActive) clip = Anim.Kick;
             else if (attackTimer > 0f) clip = Anim.Attack;
-            else if (!grounded) clip = Anim.Jump;
+            else if (!grounded) clip = AirClip();
             else if (Mathf.Abs(body.linearVelocity.x) > 0.4f) clip = Anim.Run;
             else clip = Anim.Idle;
             Play(clip);
-            spriteRenderer.flipX = facing < 0;
+            spriteRenderer.flipX = clip == Anim.WallCling ? wallDir > 0 : facing < 0;
+        }
+
+        private Anim AirClip()
+        {
+            if (wallSliding) return Anim.WallCling;
+            if (doubleJumpTimer > 0f) return Anim.DoubleJump;
+            return body.linearVelocity.y > 0.1f ? Anim.Jump : Anim.Fall;
         }
 
         private void Play(Anim clip, bool restart = false)

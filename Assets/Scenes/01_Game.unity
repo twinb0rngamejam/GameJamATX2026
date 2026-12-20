@@ -8276,19 +8276,57 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   targetRenderer: {fileID: 1197434162}
-  spriteSheet: {fileID: 2800000, guid: e084b21d75d91bb4d9cf7a02357776ce, type: 3}
-  useSpriteSheet: 0
-  sheetColumns: 6
-  sheetRows: 8
-  pixelsPerUnit: 32
-  pointFilter: 1
-  idleFps: 6
-  runFps: 14
+  bare:
+    idle:
+    - {fileID: 21300000, guid: 728b951a956c6e44cb25de80d040e804, type: 3}
+    run:
+    - {fileID: 21300000, guid: 70314ffd0e2332d4b86ebe31b1c72a95, type: 3}
+    - {fileID: 21300000, guid: b847ee7c076223a418411f8f58cd738d, type: 3}
+    - {fileID: 21300000, guid: 368465445b45330429de842cc0396a83, type: 3}
+    - {fileID: 21300000, guid: 61030bedb99d3c246b1c791848726bb0, type: 3}
+    - {fileID: 21300000, guid: 46864c56cdf1d5c448fc8520201a83bd, type: 3}
+    - {fileID: 21300000, guid: 4f08a9a34450a4c4c8b6f97eec0f03d7, type: 3}
+    jump:
+    - {fileID: 21300000, guid: acbfd93458e33604eb30325c5c168a0f, type: 3}
+    fall:
+    - {fileID: 21300000, guid: 03f91c69f69dbfb41822c85723d6288b, type: 3}
+    doubleJump: []
+    wallCling: []
+    attack: []
+    kick: []
+    hurt: []
+    guard: []
+    down: []
+  sword:
+    idle:
+    - {fileID: 21300000, guid: 1b55b1a13d7bf864ba789048c93a4ec9, type: 3}
+    run:
+    - {fileID: 21300000, guid: 8a011febae4b9d14c9d652fed47a93c7, type: 3}
+    - {fileID: 21300000, guid: 2da299c2950bebe4bb254d04a19952b2, type: 3}
+    - {fileID: 21300000, guid: fb4ad5e7640ed3144a7d56b4e8e8dafb, type: 3}
+    - {fileID: 21300000, guid: 672229054182c0941beff6b2eaa513e3, type: 3}
+    - {fileID: 21300000, guid: 7ec7a3ebb38826f4a8a0596fdfcacb73, type: 3}
+    - {fileID: 21300000, guid: 9d1995bd3f7273f4dbca4f6605311cd1, type: 3}
+    jump:
+    - {fileID: 21300000, guid: 8939766bd23653b48b3164f15f13dc13, type: 3}
+    fall:
+    - {fileID: 21300000, guid: 278e6cc3e80a26847b9859018862cbe8, type: 3}
+    doubleJump:
+    - {fileID: 21300000, guid: 75a3be21c5817604698d6721838deed7, type: 3}
+    - {fileID: 21300000, guid: 4b11ef4ee0db70041937099e4f692636, type: 3}
+    wallCling:
+    - {fileID: 21300000, guid: 906efe8b298b3e54189cd45affc371ff, type: 3}
+    attack: []
+    kick: []
+    hurt: []
+    guard: []
+    down: []
+  swordEquipped: 1
+  runFps: 16
+  doubleJumpFps: 10
   attackFps: 20
   kickFps: 18
-  jumpFps: 12
   hurtFps: 18
-  guardFps: 8
   downFps: 10
 --- !u!61 &998615546
 BoxCollider2D:
@@ -9677,7 +9715,7 @@ SpriteRenderer:
   m_SortingLayerID: 0
   m_SortingLayer: 0
   m_SortingOrder: 10
-  m_Sprite: {fileID: 21300000, guid: 8fc8b7799ae30c048ade0e8ed3795ef1, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 728b951a956c6e44cb25de80d040e804, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -9697,8 +9735,8 @@ Transform:
   m_GameObject: {fileID: 1197434161}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.2, z: 0}
-  m_LocalScale: {x: 0.24, y: 0.4, z: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 998615548}
