@@ -13,6 +13,7 @@ namespace Barebones
         public Sprite[] doubleJump;
         public Sprite[] wallCling;
         public Sprite[] attack;
+        public Sprite[] dash;
         public Sprite[] kick;
         public Sprite[] hurt;
         public Sprite[] guard;
@@ -112,7 +113,7 @@ namespace Barebones
                 Anim clip = (Anim)i;
                 Sprite[] frames = NonEmpty(Frames(main, clip));
                 if (frames == null && alt != null) frames = NonEmpty(Frames(alt, clip));
-                if (frames == null && clip == Anim.DoubleJump)
+                if (frames == null && (clip == Anim.DoubleJump || clip == Anim.Dash))
                 {
                     frames = NonEmpty(main.jump);
                     if (frames == null && alt != null) frames = NonEmpty(alt.jump);
@@ -133,6 +134,7 @@ namespace Barebones
                 case Anim.Idle: return set.idle;
                 case Anim.Run: return set.run;
                 case Anim.Attack: return set.attack;
+                case Anim.Dash: return set.dash;
                 case Anim.Kick: return set.kick;
                 case Anim.Jump: return set.jump;
                 case Anim.Hurt: return set.hurt;

@@ -5389,6 +5389,11 @@ MonoBehaviour:
   game: {fileID: 688839848}
   player: {fileID: 998615544}
   fishTexture: {fileID: 2800000, guid: 9cc821126431cc34b9d5d5b845f89073, type: 3}
+  bootsIcon: {fileID: 0}
+  glovesIcon: {fileID: 2800000, guid: 34bb179164100994395d893d2d08ea96, type: 3}
+  cloakIcon: {fileID: 2800000, guid: 4e692cbb84a781d4b9ac502d705695e6, type: 3}
+  swordIcon: {fileID: 2800000, guid: 95aaa29219a5d0f4490e0f5814e4bce3, type: 3}
+  greavesIcon: {fileID: 2800000, guid: 331b7fa3e33d46e43a6ee944508e5a92, type: 3}
 --- !u!114 &688839848
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8458,6 +8463,7 @@ MonoBehaviour:
     doubleJump: []
     wallCling: []
     attack: []
+    dash: []
     kick: []
     hurt: []
     guard: []
@@ -8486,6 +8492,8 @@ MonoBehaviour:
     - {fileID: 21300000, guid: d2135b5fa16b040468ba58bb42ca51d2, type: 3}
     - {fileID: 21300000, guid: 4577f61398fd56548a0f313a191615c3, type: 3}
     - {fileID: 21300000, guid: 1c421f0663fa5714499c5defdcf88c5a, type: 3}
+    dash:
+    - {fileID: 21300000, guid: 847318b6a3bf035449bea9cf0bc1535e, type: 3}
     kick: []
     hurt: []
     guard: []

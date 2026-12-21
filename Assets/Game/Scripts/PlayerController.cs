@@ -263,7 +263,7 @@ namespace Barebones
                 body.gravityScale = 0f;
                 velocity.x = dashDir * airDashSpeed;
                 velocity.y = 0f;
-                Play(Anim.Jump, true);
+                Play(Anim.Dash, true);
                 if (game != null) game.PlaySfx(game.airDashSfx, 0.6f);
                 body.linearVelocity = velocity;
                 wasGrounded = grounded;
@@ -526,6 +526,7 @@ namespace Barebones
             else if (hurtTimer > 0f) clip = Anim.Hurt;
             else if (pogoActive) clip = Anim.Kick;
             else if (attackTimer > 0f) clip = Anim.Attack;
+            else if (dashTimer > 0f) clip = Anim.Dash;
             else if (!grounded) clip = AirClip();
             else if (Mathf.Abs(body.linearVelocity.x) > 0.4f) clip = Anim.Run;
             else clip = Anim.Idle;

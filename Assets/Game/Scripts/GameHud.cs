@@ -9,6 +9,11 @@ namespace Barebones
         public Platformer game;
         public PlayerController player;
         public Texture2D fishTexture;
+        public Texture2D bootsIcon;
+        public Texture2D glovesIcon;
+        public Texture2D cloakIcon;
+        public Texture2D swordIcon;
+        public Texture2D greavesIcon;
 
         private Texture2D pixel;
         private GUIStyle labelStyle;
@@ -100,25 +105,49 @@ namespace Barebones
         private void DrawEquipmentPanel(float scale)
         {
             float pad = 16f * scale;
-            float panelW = 300f * scale;
+            float panelW = 336f * scale;
             float panelH = 212f * scale;
             Rect panel = new Rect(Screen.width - panelW - pad, pad, panelW, panelH);
             GUI.Box(panel, GUIContent.none);
             GUI.Label(new Rect(panel.x + 12f * scale, panel.y + 8f * scale, panel.width - 24f * scale, 26f * scale), "EQUIPMENT", titleStyle);
+            float iconSize = 22f * scale;
+            float nameX = panel.x + 40f * scale;
+            float abilityX = panel.x + 210f * scale;
             float y = panel.y + 40f * scale;
             for (int i = 0; i < EquipmentCatalog.Items.Length; i++)
             {
                 EquipmentInfo info = EquipmentCatalog.Items[i];
                 bool owned = (player.Equipment & info.flag) != 0;
-                GUI.Label(new Rect(panel.x + 12f * scale, y, 170f * scale, 22f * scale),
+                Texture2D icon = IconFor(info.flag);
+                if (icon != null)
+                {
+                    Color previous = GUI.color;
+                    GUI.color = new Color(1f, 1f, 1f, owned ? 1f : 0.22f);
+                    GUI.DrawTexture(new Rect(panel.x + 12f * scale, y, iconSize, iconSize), icon, ScaleMode.ScaleToFit, true);
+                    GUI.color = previous;
+                }
+                GUI.Label(new Rect(nameX, y, abilityX - nameX - 4f * scale, 22f * scale),
                     (owned ? "[x] " : "[ ] ") + info.itemName, labelStyle);
-                GUI.Label(new Rect(panel.x + 184f * scale, y, panel.width - 196f * scale, 22f * scale),
+                GUI.Label(new Rect(abilityX, y, panel.x + panel.width - abilityX - 12f * scale, 22f * scale),
                     info.flag == Equipment.Greaves ? "" : info.abilityName, rightStyle);
                 y += 25f * scale;
             }
             int ownedCount = EquipmentCatalog.OwnedCount(player.Equipment);
             string footer = ownedCount == 0 ? "BARE BONES - RUN AND JUMP ONLY" : ownedCount + " OF 5 PIECES CARRIED";
             GUI.Label(new Rect(panel.x + 12f * scale, panel.y + panelH - 28f * scale, panel.width - 24f * scale, 20f * scale), footer, labelStyle);
+        }
+
+        private Texture2D IconFor(Equipment flag)
+        {
+            switch (flag)
+            {
+                case Equipment.Boots: return bootsIcon;
+                case Equipment.Gloves: return glovesIcon;
+                case Equipment.Cloak: return cloakIcon;
+                case Equipment.Sword: return swordIcon;
+                case Equipment.Greaves: return greavesIcon;
+            }
+            return null;
         }
 
         private void DrawControls(float scale)

@@ -36,7 +36,8 @@ namespace Barebones
         Down = 7,
         Fall = 8,
         DoubleJump = 9,
-        WallCling = 10
+        WallCling = 10,
+        Dash = 11
     }
 
     [Serializable]
